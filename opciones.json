@@ -1,5 +1,21 @@
 [
 {
+"id": "fb1128703060223295",
+"f": "B",
+"precio": 1100000,
+"admin": null,
+"lat": 6.284,
+"lon": -75.604,
+"aprox": true,
+"barrio": "Robledo Miramar",
+"municipio": "Medellín",
+"fecha": "2026-12-28",
+"estado": "Descartado",
+"fuente": "Facebook Marketplace",
+"enlace": "https://www.facebook.com/marketplace/item/1128703060223295/",
+"nota": "Apartamento de 1 habitación, segundo piso. Robledo Miramar está en tus zonas a descartar por loma"
+},
+{
 "id": "fb4674527676140198",
 "f": "C",
 "precio": 650000,
