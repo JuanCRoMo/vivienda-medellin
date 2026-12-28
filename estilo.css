@@ -1,0 +1,18 @@
+*{box-sizing:border-box}html,body{margin:0;height:100%;font:14px/1.4 system-ui,sans-serif;color:#1f2328;background:#f6f4ef}
+header{height:44px;display:flex;align-items:center;gap:12px;padding:0 12px;background:#0b6e4f;color:#fff}
+#estado{font-size:12px;opacity:.85}
+main{position:absolute;top:44px;bottom:0;left:0;right:0;display:flex}
+#mapa{flex:1}
+#panel{width:440px;overflow:auto;border-left:1px solid #d9d5cc;background:#fffdf8;padding:8px 12px}
+@media (max-width:800px){main{flex-direction:column}#mapa{flex:none;height:58vh}#panel{width:auto;border-left:0;border-top:1px solid #d9d5cc}}
+h3{margin:10px 0 6px;font-size:15px}label{display:block;margin:3px 0}select{margin-left:4px}
+.ley{display:flex;align-items:center;gap:6px;margin:2px 0}.ley i{width:18px;height:12px;display:inline-block;border-radius:2px}
+.nota{font-size:12px;color:#6b6f76}
+.tablaWrap{max-height:52vh;overflow:auto}table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{border-bottom:1px solid #eee;padding:3px 4px;text-align:left}th{position:sticky;top:0;background:#fffdf8;cursor:pointer}
+tr:hover td{background:#f1efe8;cursor:pointer}
+.pin{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;color:#fff;font:700 11px system-ui;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.pin.A{background:#7b3294}.pin.B{background:#0571b0}.pin.C{background:#e66101}
+.pin.desc{opacity:.45}
+.ref{background:#111;color:#fff;font:700 11px system-ui;padding:2px 5px;border-radius:4px;white-space:nowrap;border:1px solid #fff}
+.lbl{font:600 10px system-ui;color:#333;text-shadow:0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
