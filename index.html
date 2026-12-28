@@ -24,6 +24,9 @@
         <select id="pmax"><option value="99">Todas</option><option value="4">Plano (&lt; 4%)</option><option value="8" selected>Hasta suave (&lt; 8%)</option><option value="12">Hasta moderada (&lt; 12%)</option></select></label>
       <label>Publicado hace menos de:
         <select id="dmax"><option value="9999">Cualquier fecha</option><option value="7">7 días</option><option value="30" selected>30 días</option><option value="90">90 días</option></select></label>
+      <label>O publicado desde: <input type="date" id="desde"></label>
+      <label>Contacto:
+        <select id="contacto"><option value="todos">Todos</option><option value="no" selected>Sin contactar</option><option value="si">Ya contactados</option><option value="sel">Solo los que marqué</option></select></label>
       <label><input type="checkbox" id="ocultaDesc" checked> Ocultar descartados</label>
     </section>
     <section>
@@ -35,10 +38,16 @@
       <div class="ley"><span class="pin A">A</span> Apartamento <span class="pin B">B</span> Apartaestudio <span class="pin C">C</span> Habitación</div>
       <p class="nota">La pendiente se calcula en tu navegador con el modelo de elevación (Terrarium/SRTM, ~20 m por píxel). En los barrios es la media de muestras cada ~60 m; en cada opción, la media en 150 m a la redonda.</p>
     </section>
+    <section id="selBox">
+      <h3>Para contactar</h3>
+      <p class="nota">Marca la casilla ✉ de las opciones que quieres que contacte. Luego toca el botón y pega el texto en el chat con Claude.</p>
+      <button id="copiar">Copiar selección (<span id="nSel">0</span>)</button> <button id="limpiar">Limpiar</button>
+      <textarea id="txtSel" rows="3" readonly></textarea>
+    </section>
     <section>
       <h3>Opciones (<span id="nOp">0</span>)</h3>
       <div class="tablaWrap"><table id="tabla"><thead><tr>
-        <th data-k="s">Pend. %</th><th data-k="precio">Precio</th><th data-k="f">Tipo</th><th data-k="barrio">Barrio</th><th data-k="dz">Desnivel vs UNAL (m)</th><th data-k="dU">km UNAL</th><th data-k="dS">km Est. Sabaneta</th><th data-k="estado">Estado</th>
+        <th>✉</th><th data-k="s">Pend. %</th><th data-k="precio">Precio</th><th data-k="f">Tipo</th><th data-k="barrio">Barrio</th><th data-k="dz">Desnivel vs UNAL (m)</th><th data-k="dU">km UNAL</th><th data-k="dS">km Est. Sabaneta</th><th data-k="estado">Estado</th><th data-k="fecha">Publicado</th>
       </tr></thead><tbody></tbody></table></div>
       <p class="nota">Ordenado de la más plana a la más empinada. Toca un encabezado para cambiar el orden.</p>
     </section>

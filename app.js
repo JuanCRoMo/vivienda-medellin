@@ -13,7 +13,7 @@ const $ = s => document.querySelector(s);
 const estado = t => $('#estado').textContent = t;
 
 const map = L.map('mapa', {preferCanvas: true}).setView([6.245, -75.58], 12);
-const base = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {maxZoom: 19, attribution: '© OpenStreetMap, © CARTO'}).addTo(map);
+const base = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(map);
 
 // ---------- Elevación y pendiente ----------
 const ZD = 13; // zoom de análisis
@@ -167,6 +167,15 @@ function pintarRef() { capaRef.clearLayers(); for (const r of Object.values(REF)
 
 // ---------- Opciones ----------
 const capaOp = L.layerGroup().addTo(map); let OP = [], orden = {k: 's', asc: true};
+const CONTACTADO = /Escrito|Respondi|Visita/i;
+let SEL = new Set(); try { SEL = new Set(JSON.parse(localStorage.getItem('vivSel') || '[]')); } catch (e) {}
+function guardarSel() { try { localStorage.setItem('vivSel', JSON.stringify([...SEL])); } catch (e) {} $('#nSel').textContent = SEL.size; }
+function marcar(id, on) { on ? SEL.add(id) : SEL.delete(id); guardarSel(); document.querySelectorAll('input[data-sel="' + id + '"]').forEach(c => c.checked = on); }
+document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.sel) marcar(e.target.dataset.sel, e.target.checked); });
+const TIPO = {A: 'apartamento', B: 'apartaestudio', C: 'habitación'};
+function textoSel() { const S = OP.filter(o => SEL.has(o.id)); return 'Contacta estas opciones de vivienda (' + S.length + '):\n' + S.map(o => '- ' + o.id + ': ' + TIPO[o.f] + ' en ' + o.barrio + ', ' + (o.municipio || 'Medellín') + ', ' + $$(o.precio) + ' · ' + o.enlace).join('\n'); }
+$('#copiar').onclick = async () => { const t = textoSel(), ta = $('#txtSel'); ta.value = t; ta.style.display = 'block'; try { await navigator.clipboard.writeText(t); $('#copiar').firstChild.textContent = 'Copiado, pégalo en el chat '; } catch (e) { ta.select(); } };
+$('#limpiar').onclick = () => { [...SEL].forEach(id => marcar(id, false)); $('#txtSel').style.display = 'none'; pintarOpciones(); };
 async function cargarOpciones() {
   OP = await (await fetch('opciones.json?' + Date.now())).json();
   REF.unal.z = await elevAt(REF.unal.lat, REF.unal.lon);
@@ -174,8 +183,9 @@ async function cargarOpciones() {
   pintarOpciones();
 }
 function visibles() {
-  const fs = [...document.querySelectorAll('.ff:checked')].map(x => x.value), pm = +$('#pmax').value, dm = +$('#dmax').value, od = $('#ocultaDesc').checked, hoy = Date.now();
-  return OP.filter(o => fs.includes(o.f) && (!isFinite(o.s) || o.s < pm) && (!o.fecha || (hoy - Date.parse(o.fecha)) / 864e5 <= dm) && !(od && /Descartado|estafa/i.test(o.estado)));
+  const fs = [...document.querySelectorAll('.ff:checked')].map(x => x.value), pm = +$('#pmax').value, dm = +$('#dmax').value, od = $('#ocultaDesc').checked, hoy = Date.now(), ds = $('#desde').value, ct = $('#contacto').value;
+  return OP.filter(o => fs.includes(o.f) && (!isFinite(o.s) || o.s < pm) && (!o.fecha || (ds ? o.fecha >= ds : (hoy - Date.parse(o.fecha)) / 864e5 <= dm)) && !(od && /Descartado|estafa/i.test(o.estado))
+    && (ct === 'todos' || (ct === 'no' && !CONTACTADO.test(o.estado)) || (ct === 'si' && CONTACTADO.test(o.estado)) || (ct === 'sel' && SEL.has(o.id))));
 }
 function pintarOpciones() {
   capaOp.clearLayers(); const V = visibles();
@@ -186,16 +196,16 @@ function pintarOpciones() {
     o.mk = mk;
   });
   $('#nOp').textContent = V.length;
-  $('#tabla tbody').innerHTML = V.map(o => `<tr data-id="${o.id}"><td><b style="color:${clase(o.s)}">■</b> ${f1(o.s)}</td><td>${$$(o.precio)}</td><td>${o.f}</td><td>${o.barrio}</td><td>${isFinite(o.dz) ? Math.round(o.dz) : ''}</td><td>${f1(o.dU)}</td><td>${f1(o.dS)}</td><td>${o.estado}</td></tr>`).join('');
-  document.querySelectorAll('#tabla tbody tr').forEach(tr => tr.onclick = () => { const o = OP.find(x => x.id == tr.dataset.id); map.setView([o.lat, o.lon], 16); o.mk.openPopup(); });
+  $('#tabla tbody').innerHTML = V.map(o => `<tr data-id="${o.id}"><td class="ck"><input type="checkbox" data-sel="${o.id}" ${SEL.has(o.id) ? 'checked' : ''} ${CONTACTADO.test(o.estado) ? 'disabled title="Ya contactado"' : ''}></td><td><b style="color:${clase(o.s)}">■</b> ${f1(o.s)}</td><td>${$$(o.precio)}</td><td>${o.f}</td><td>${o.barrio}</td><td>${isFinite(o.dz) ? Math.round(o.dz) : ''}</td><td>${f1(o.dU)}</td><td>${f1(o.dS)}</td><td>${o.estado}</td><td>${o.fecha || ''}</td></tr>`).join('');
+  document.querySelectorAll('#tabla tbody tr').forEach(tr => tr.onclick = (ev) => { if (ev.target.tagName === 'INPUT') return; const o = OP.find(x => x.id == tr.dataset.id); map.setView([o.lat, o.lon], 16); o.mk.openPopup(); });
 }
 const f1 = x => isFinite(x) ? x.toFixed(1) : '';
 const $$ = x => x ? '$' + Math.round(x).toLocaleString('es-CO') : 's/d';
 function popOp(o) {
   const tipo = {A: 'Apartamento', B: 'Apartaestudio', C: 'Habitación'}[o.f];
-  return `<b>${o.n}. ${tipo} en ${o.barrio}</b> (${o.municipio || 'Medellín'})<br>Precio: ${$$(o.precio)}${o.admin ? ' + administración ' + $$(o.admin) : ''}${o.nota ? '<br>' + o.nota : ''}<br>Pendiente: ${f1(o.s)}% (${claseTxt(o.s)}) · Desnivel vs UNAL: ${Math.round(o.dz)} m<br>UNAL ${f1(o.dU)} km · Est. Sabaneta ${f1(o.dS)} km<br>Estado: ${o.estado}${o.aprox ? ' · ubicación aproximada' : ''}<br>Publicado: ${o.fecha || 's/d'} · ${o.fuente}<br><a href="${o.enlace}" target="_blank" rel="noopener">Ver anuncio</a>`;
+  return `<b>${o.n}. ${tipo} en ${o.barrio}</b> (${o.municipio || 'Medellín'})<br>Precio: ${$$(o.precio)}${o.admin ? ' + administración ' + $$(o.admin) : ''}${o.nota ? '<br>' + o.nota : ''}<br>Pendiente: ${f1(o.s)}% (${claseTxt(o.s)}) · Desnivel vs UNAL: ${Math.round(o.dz)} m<br>UNAL ${f1(o.dU)} km · Est. Sabaneta ${f1(o.dS)} km<br>Estado: ${o.estado}${o.aprox ? ' · ubicación aproximada' : ''}<br>Publicado: ${o.fecha || 's/d'} · ${o.fuente}<br><a href="${o.enlace}" target="_blank" rel="noopener">Ver anuncio</a>${CONTACTADO.test(o.estado) ? '' : `<br><label><input type="checkbox" data-sel="${o.id}" ${SEL.has(o.id) ? 'checked' : ''}> Quiero que lo contactes</label>`}`;
 }
-document.querySelectorAll('.ff,#pmax,#dmax,#ocultaDesc').forEach(x => x.onchange = pintarOpciones);
+document.querySelectorAll('.ff,#pmax,#dmax,#ocultaDesc,#desde,#contacto').forEach(x => x.onchange = pintarOpciones); guardarSel();
 document.querySelectorAll('#tabla th').forEach(th => th.onclick = () => { orden = {k: th.dataset.k, asc: orden.k === th.dataset.k ? !orden.asc : true}; pintarOpciones(); });
 
 // ---------- Control de capas ----------

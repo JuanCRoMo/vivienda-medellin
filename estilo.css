@@ -16,3 +16,9 @@ tr:hover td{background:#f1efe8;cursor:pointer}
 .pin.desc{opacity:.45}
 .ref{background:#111;color:#fff;font:700 11px system-ui;padding:2px 5px;border-radius:4px;white-space:nowrap;border:1px solid #fff}
 .lbl{font:600 10px system-ui;color:#333;text-shadow:0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
+
+#selBox{background:#eef6f1;border:1px solid #cfe3d7;border-radius:8px;padding:4px 10px 10px;margin-top:8px}
+#selBox button{font:600 14px system-ui;padding:8px 12px;border-radius:8px;border:1px solid #0b6e4f;background:#0b6e4f;color:#fff;cursor:pointer}
+#selBox button#limpiar{background:#fff;color:#0b6e4f}
+#txtSel{width:100%;margin-top:6px;font-size:12px;display:none}
+td.ck{text-align:center}td.ck input{width:18px;height:18px}
