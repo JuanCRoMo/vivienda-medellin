@@ -184,7 +184,8 @@ async function cargarOpciones() {
 }
 function visibles() {
   const fs = [...document.querySelectorAll('.ff:checked')].map(x => x.value), pm = +$('#pmax').value, dm = +$('#dmax').value, od = $('#ocultaDesc').checked, hoy = Date.now(), ds = $('#desde').value, ct = $('#contacto').value;
-  const p0 = +$('#pmin').value || 0, p1 = +$('#pmaxP').value || 1e12, mu = $('#muni').value, qb = norm($('#qbarrio').value), ku = +$('#kmU').value, es = $('#estr').value, fu = $('#fuente').value, vm = $('#soloMapa').checked ? map.getBounds() : null;
+  const rg = $('#rango').value ? $('#rango').value.split('-').map(Number) : null;
+  const p0 = rg ? rg[0] : (+$('#pmin').value || 0), p1 = rg ? rg[1] : (+$('#pmaxP').value || 1e12), mu = $('#muni').value, qb = norm($('#qbarrio').value), ku = +$('#kmU').value, es = $('#estr').value, fu = $('#fuente').value, vm = $('#soloMapa').checked ? map.getBounds() : null;
   const [e0, e1] = es ? es.split('-').map(Number).concat(es.includes('-') ? [] : [+es]) : [0, 9];
   return OP.filter(o => fs.includes(o.f) && total(o) >= p0 && total(o) <= p1 && (!mu || (o.municipio || 'Medellín') === mu) && (!qb || norm(o.barrio).includes(qb)) && (!isFinite(o.dU) || o.dU <= ku)
     && (!es || (o.estrato && o.estrato >= e0 && o.estrato <= e1)) && (!fu || (o.fuente || '').includes(fu)) && (!vm || vm.contains([o.lat, o.lon])) && (!isFinite(o.s) || o.s < pm) && (!o.fecha || (ds ? o.fecha >= ds : (hoy - Date.parse(o.fecha)) / 864e5 <= dm)) && !(od && /Descartado|estafa/i.test(o.estado))
@@ -195,14 +196,17 @@ function pintarOpciones() {
   V.sort((a, b) => { const x = a[orden.k], y = b[orden.k]; return (x > y ? 1 : x < y ? -1 : 0) * (orden.asc ? 1 : -1); });
   V.forEach((o, i) => {
     o.n = i + 1;
-    const mk = L.marker([o.lat, o.lon], {icon: L.divIcon({className: '', html: `<span class="pin ${o.f}${/Descartado/.test(o.estado) ? ' desc' : ''}">${o.n}</span>`, iconSize: [22, 22]})}).bindPopup(popOp(o)).addTo(capaOp);
+    const mk = L.marker([o.lat, o.lon], {zIndexOffset: stClase(o.estado) ? 1000 : 0, icon: L.divIcon({className: '', html: `<span class="pin ${o.f} ${stClase(o.estado)}${/Descartado/.test(o.estado) ? ' desc' : ''}">${o.n}</span>`, iconSize: [22, 22]})}).bindPopup(popOp(o)).addTo(capaOp);
     o.mk = mk;
   });
   $('#nOp').textContent = V.length;
-  $('#tabla tbody').innerHTML = V.map(o => `<tr data-id="${o.id}"><td class="ck"><input type="checkbox" data-sel="${o.id}" ${SEL.has(o.id) ? 'checked' : ''} ${CONTACTADO.test(o.estado) ? 'disabled title="Ya contactado"' : ''}></td><td><b style="color:${clase(o.s)}">■</b> ${f1(o.s)}</td><td>${$$(o.precio)}</td><td>${o.f}</td><td>${o.barrio}</td><td>${isFinite(o.dz) ? Math.round(o.dz) : ''}</td><td>${f1(o.dU)}</td><td>${f1(o.dS)}</td><td>${o.estado}</td><td>${o.fecha || ''}</td></tr>`).join('');
+  $('#tabla tbody').innerHTML = V.map(o => `<tr data-id="${o.id}" class="${stClase(o.estado) ? 'contactado' : ''}"><td class="ck"><input type="checkbox" data-sel="${o.id}" ${SEL.has(o.id) ? 'checked' : ''} ${CONTACTADO.test(o.estado) ? 'disabled title="Ya contactado"' : ''}></td><td><b style="color:${clase(o.s)}">■</b> ${f1(o.s)}</td><td>${$$(o.precio)}</td><td>${o.f}</td><td>${o.barrio}</td><td>${isFinite(o.dz) ? Math.round(o.dz) : ''}</td><td>${f1(o.dU)}</td><td>${f1(o.dS)}</td><td><span class="est ${stClase(o.estado)}">${o.estado}</span></td><td>${o.fecha || ''}</td></tr>`).join('');
+  const cuenta = k => V.filter(o => k(o)).length;
+  $('#resumen').innerHTML = `<span>A: ${cuenta(o => o.f === 'A')}</span><span>B: ${cuenta(o => o.f === 'B')}</span><span>C: ${cuenta(o => o.f === 'C')}</span><span>Sin contactar: ${cuenta(o => !stClase(o.estado))}</span><span>Escritos: ${cuenta(o => stClase(o.estado) === 'st-escrito')}</span><span>Respondieron: ${cuenta(o => /st-resp|st-visita/.test(stClase(o.estado)))}</span>`;
   document.querySelectorAll('#tabla tbody tr').forEach(tr => tr.onclick = (ev) => { if (ev.target.tagName === 'INPUT') return; const o = OP.find(x => x.id == tr.dataset.id); map.setView([o.lat, o.lon], 16); o.mk.openPopup(); });
 }
 const f1 = x => isFinite(x) ? x.toFixed(1) : '';
+const stClase = e => /Visita/i.test(e) ? 'st-visita' : /Respondi/i.test(e) ? 'st-resp' : /Escrito/i.test(e) ? 'st-escrito' : '';
 const total = o => (o.precio || 0) + (o.admin || 0);
 const norm = t => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 function llenarMunis() { const m = [...new Set(OP.map(o => o.municipio || 'Medellín'))].sort(); $('#muni').innerHTML = '<option value="">Todos</option>' + m.map(x => `<option>${x}</option>`).join(''); }
@@ -212,10 +216,12 @@ function popOp(o) {
   const tipo = {A: 'Apartamento', B: 'Apartaestudio', C: 'Habitación'}[o.f];
   return `<b>${o.n}. ${tipo} en ${o.barrio}</b> (${o.municipio || 'Medellín'}${o.estrato ? ', estrato ' + o.estrato : ''})<br>Precio: ${$$(o.precio)}${o.admin ? ' + administración ' + $$(o.admin) : ''}${o.nota ? '<br>' + o.nota : ''}<br>Pendiente: ${f1(o.s)}% (${claseTxt(o.s)}) · Desnivel vs UNAL: ${Math.round(o.dz)} m<br>UNAL ${f1(o.dU)} km · Est. Sabaneta ${f1(o.dS)} km<br>Estado: ${o.estado}${o.aprox ? ' · ubicación aproximada' : ''}<br>Publicado: ${o.fecha || 's/d'} · ${o.fuente}<br><a href="${o.enlace}" target="_blank" rel="noopener">Ver anuncio</a>${CONTACTADO.test(o.estado) ? '' : `<br><label><input type="checkbox" data-sel="${o.id}" ${SEL.has(o.id) ? 'checked' : ''}> Quiero que lo contactes</label>`}`;
 }
-document.querySelectorAll('.ff,#pmax,#dmax,#ocultaDesc,#desde,#contacto,#muni,#kmU,#estr,#fuente,#soloMapa').forEach(x => x.onchange = pintarOpciones); guardarSel();
+document.querySelectorAll('.ff,#pmax,#dmax,#ocultaDesc,#desde,#contacto,#muni,#kmU,#estr,#fuente,#soloMapa,#rango').forEach(x => x.onchange = pintarOpciones);
+document.querySelectorAll('.tb').forEach(b => b.onclick = () => { document.querySelectorAll('.tb').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.ff').forEach(c => c.checked = b.dataset.t.includes(c.value)); pintarOpciones(); });
+document.querySelectorAll('.ff').forEach(c => c.addEventListener('change', () => document.querySelectorAll('.tb').forEach(x => x.classList.remove('on')))); guardarSel();
 ['#pmin', '#pmaxP', '#qbarrio'].forEach(k => $(k).oninput = () => { clearTimeout(window.__t); window.__t = setTimeout(pintarOpciones, 300); });
 map.on('moveend', () => { if ($('#soloMapa').checked) pintarOpciones(); });
-$('#reset').onclick = () => { document.querySelectorAll('.ff').forEach(c => c.checked = true); ['#pmin', '#pmaxP', '#qbarrio', '#desde'].forEach(k => $(k).value = ''); $('#muni').value = ''; $('#estr').value = ''; $('#fuente').value = ''; $('#kmU').value = '99'; $('#pmax').value = '99'; $('#dmax').value = '9999'; $('#contacto').value = 'todos'; $('#soloMapa').checked = false; pintarOpciones(); };
+$('#reset').onclick = () => { document.querySelectorAll('.ff').forEach(c => c.checked = true); ['#pmin', '#pmaxP', '#qbarrio', '#desde'].forEach(k => $(k).value = ''); $('#muni').value = ''; $('#estr').value = ''; $('#rango').value = ''; document.querySelectorAll('.tb').forEach(x => x.classList.toggle('on', x.dataset.t === 'ABC')); $('#fuente').value = ''; $('#kmU').value = '99'; $('#pmax').value = '99'; $('#dmax').value = '9999'; $('#contacto').value = 'todos'; $('#soloMapa').checked = false; pintarOpciones(); };
 document.querySelectorAll('#tabla th').forEach(th => th.onclick = () => { orden = {k: th.dataset.k, asc: orden.k === th.dataset.k ? !orden.asc : true}; pintarOpciones(); });
 
 // ---------- Control de capas ----------
