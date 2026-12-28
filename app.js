@@ -37,8 +37,8 @@ async function elevPx(px, py, z = ZD) {
   return e[iy * 256 + ix];
 }
 async function elevAt(lat, lon) { return elevPx(lon2x(lon, ZD), lat2y(lat, ZD)); }
-async function slopeAt(lat, lon) { // % con diferencias centrales de 2 píxeles (~38 m)
-  const px = lon2x(lon, ZD), py = lat2y(lat, ZD), h = 2;
+async function slopeAt(lat, lon, h = 6) { // % con diferencias centrales de ±6 píxeles (~230 m): suaviza el efecto de los edificios en SRTM
+  const px = lon2x(lon, ZD), py = lat2y(lat, ZD);
   const m = 40075016.686 * Math.cos(lat * Math.PI / 180) / (256 * 2 ** ZD);
   const [a, b, c, d] = await Promise.all([elevPx(px + h, py), elevPx(px - h, py), elevPx(px, py + h), elevPx(px, py - h)]);
   return Math.hypot((a - b) / (2 * h * m), (c - d) / (2 * h * m)) * 100;
@@ -65,7 +65,8 @@ const SlopeLayer = L.GridLayer.extend({
       const E = (x, y) => e[Math.min(255, Math.max(0, y)) * 256 + Math.min(255, Math.max(0, x))];
       for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
         const sx = Math.floor(ox + x / f), sy = Math.floor(oy + y / f);
-        const s = Math.hypot((E(sx + 1, sy) - E(sx - 1, sy)) / (2 * m), (E(sx, sy + 1) - E(sx, sy - 1)) / (2 * m)) * 100;
+        const k = Math.max(1, Math.round(4 / f));
+        const s = Math.hypot((E(sx + k, sy) - E(sx - k, sy)) / (2 * k * m), (E(sx, sy + k) - E(sx, sy - k)) / (2 * k * m)) * 100;
         const col = s < 4 ? [26,152,80] : s < 8 ? [166,217,106] : s < 12 ? [253,174,97] : [215,48,39];
         const i = (y * 256 + x) * 4; out.data[i] = col[0]; out.data[i+1] = col[1]; out.data[i+2] = col[2]; out.data[i+3] = 105;
       }
@@ -187,8 +188,10 @@ function visibles() {
   const rg = $('#rango').value ? $('#rango').value.split('-').map(Number) : null;
   const p0 = rg ? rg[0] : (+$('#pmin').value || 0), p1 = rg ? rg[1] : (+$('#pmaxP').value || 1e12), mu = $('#muni').value, qb = norm($('#qbarrio').value), ku = +$('#kmU').value, es = $('#estr').value, fu = $('#fuente').value, vm = $('#soloMapa').checked ? map.getBounds() : null;
   const [e0, e1] = es ? es.split('-').map(Number).concat(es.includes('-') ? [] : [+es]) : [0, 9];
-  return OP.filter(o => fs.includes(o.f) && total(o) >= p0 && total(o) <= p1 && (!mu || (o.municipio || 'Medellín') === mu) && (!qb || norm(o.barrio).includes(qb)) && (!isFinite(o.dU) || o.dU <= ku)
-    && (!es || (o.estrato && o.estrato >= e0 && o.estrato <= e1)) && (!fu || (o.fuente || '').includes(fu)) && (!vm || vm.contains([o.lat, o.lon])) && (!isFinite(o.s) || o.s < pm) && (!o.fecha || (ds ? o.fecha >= ds : (hoy - Date.parse(o.fecha)) / 864e5 <= dm)) && !(od && /Descartado|estafa/i.test(o.estado))
+  const pasa = o => total(o) >= p0 && total(o) <= p1 && (!mu || (o.municipio || 'Medellín') === mu) && (!qb || norm(o.barrio).includes(qb)) && (!isFinite(o.dU) || o.dU <= ku)
+    && (!es || (o.estrato && o.estrato >= e0 && o.estrato <= e1)) && (!fu || (o.fuente || '').includes(fu)) && (!vm || vm.contains([o.lat, o.lon]))
+    && (!isFinite(o.s) || o.s < pm) && (!o.fecha || (ds ? o.fecha >= ds : (hoy - Date.parse(o.fecha)) / 864e5 <= dm)) && !(od && /Descartado|estafa/i.test(o.estado));
+  return OP.filter(o => fs.includes(o.f) && ((stClase(o.estado) && ct !== 'no') || pasa(o))
     && (ct === 'todos' || (ct === 'no' && !CONTACTADO.test(o.estado)) || (ct === 'si' && CONTACTADO.test(o.estado)) || (ct === 'sel' && SEL.has(o.id))));
 }
 function pintarOpciones() {
