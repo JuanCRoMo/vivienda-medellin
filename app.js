@@ -92,10 +92,15 @@ async function cargarBarrios() {
   const q = 'ServiciosCiudad/CartografiaBase/MapServer/9/query?where=subtipo_barriovereda%3D1&outFields=codigo,nombre,nombre_comuna_corregimiento&returnGeometry=true&outSR=4326&geometryPrecision=5&maxAllowableOffset=0.00015&f=geojson';
   const gj = await (await fetch(MED + q)).json();
   let estr = {};
-  try {
-    const st = encodeURIComponent(JSON.stringify([{statisticType: 'count', onStatisticField: 'objectid', outStatisticFieldName: 'n'}]));
-    const r = await (await fetch(MED + `mapas_nacionales/VC_Distribucion_Poblacional/MapServer/0/query?where=1%3D1&outStatistics=${st}&groupByFieldsForStatistics=codigo_barrio,estrato&f=json`)).json();
-    for (const f of r.features || []) { const a = f.attributes, k = String(a.codigo_barrio); if (!estr[k] || estr[k].n < a.n) estr[k] = {e: a.estrato, n: a.n}; }
+  try { // estrato más común por barrio: se cuentan las manzanas, consultando el servicio por cuadros de ~2 km
+    const vistos = new Set(), cnt = {}, P = [];
+    for (let la = 6.16; la < 6.36; la += 0.02) for (let lo = -75.66; lo < -75.52; lo += 0.02) {
+      const g = encodeURIComponent(JSON.stringify({xmin: lo, ymin: la, xmax: lo + 0.02, ymax: la + 0.02, spatialReference: {wkid: 4326}}));
+      P.push(fetch(MED + `mapas_nacionales/VC_Distribucion_Poblacional/MapServer/0/query?where=1%3D1&geometry=${g}&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=objectid,codigo_barrio,estrato&returnGeometry=false&f=json`)
+        .then(r => r.json()).then(r => { for (const f of r.features || []) { const t = f.attributes; if (vistos.has(t.objectid)) continue; vistos.add(t.objectid); const k = String(t.codigo_barrio); (cnt[k] = cnt[k] || {})[t.estrato] = (cnt[k][t.estrato] || 0) + 1; } }).catch(() => {}));
+    }
+    await Promise.all(P);
+    for (const k in cnt) { const e = Object.entries(cnt[k]).sort((x, y) => y[1] - x[1])[0]; estr[k] = {e: +e[0], n: e[1]}; }
   } catch (e) { console.warn('estrato', e); }
   for (const f of gj.features) {
     const p = f.properties, g = f.geometry; if (!g) continue;
