@@ -180,11 +180,14 @@ async function cargarOpciones() {
   OP = await (await fetch('opciones.json?' + Date.now())).json();
   REF.unal.z = await elevAt(REF.unal.lat, REF.unal.lon);
   await Promise.all(OP.map(async o => { o.s = await meanSlope(o.lat, o.lon); o.z = await elevAt(o.lat, o.lon); o.dz = o.z - REF.unal.z; o.dU = km(o, REF.unal); o.dS = km(o, REF.sab); }));
-  pintarOpciones();
+  llenarMunis(); pintarOpciones();
 }
 function visibles() {
   const fs = [...document.querySelectorAll('.ff:checked')].map(x => x.value), pm = +$('#pmax').value, dm = +$('#dmax').value, od = $('#ocultaDesc').checked, hoy = Date.now(), ds = $('#desde').value, ct = $('#contacto').value;
-  return OP.filter(o => fs.includes(o.f) && (!isFinite(o.s) || o.s < pm) && (!o.fecha || (ds ? o.fecha >= ds : (hoy - Date.parse(o.fecha)) / 864e5 <= dm)) && !(od && /Descartado|estafa/i.test(o.estado))
+  const p0 = +$('#pmin').value || 0, p1 = +$('#pmaxP').value || 1e12, mu = $('#muni').value, qb = norm($('#qbarrio').value), ku = +$('#kmU').value, es = $('#estr').value, fu = $('#fuente').value, vm = $('#soloMapa').checked ? map.getBounds() : null;
+  const [e0, e1] = es ? es.split('-').map(Number).concat(es.includes('-') ? [] : [+es]) : [0, 9];
+  return OP.filter(o => fs.includes(o.f) && total(o) >= p0 && total(o) <= p1 && (!mu || (o.municipio || 'Medellín') === mu) && (!qb || norm(o.barrio).includes(qb)) && (!isFinite(o.dU) || o.dU <= ku)
+    && (!es || (o.estrato && o.estrato >= e0 && o.estrato <= e1)) && (!fu || (o.fuente || '').includes(fu)) && (!vm || vm.contains([o.lat, o.lon])) && (!isFinite(o.s) || o.s < pm) && (!o.fecha || (ds ? o.fecha >= ds : (hoy - Date.parse(o.fecha)) / 864e5 <= dm)) && !(od && /Descartado|estafa/i.test(o.estado))
     && (ct === 'todos' || (ct === 'no' && !CONTACTADO.test(o.estado)) || (ct === 'si' && CONTACTADO.test(o.estado)) || (ct === 'sel' && SEL.has(o.id))));
 }
 function pintarOpciones() {
@@ -200,12 +203,19 @@ function pintarOpciones() {
   document.querySelectorAll('#tabla tbody tr').forEach(tr => tr.onclick = (ev) => { if (ev.target.tagName === 'INPUT') return; const o = OP.find(x => x.id == tr.dataset.id); map.setView([o.lat, o.lon], 16); o.mk.openPopup(); });
 }
 const f1 = x => isFinite(x) ? x.toFixed(1) : '';
+const total = o => (o.precio || 0) + (o.admin || 0);
+const norm = t => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function llenarMunis() { const m = [...new Set(OP.map(o => o.municipio || 'Medellín'))].sort(); $('#muni').innerHTML = '<option value="">Todos</option>' + m.map(x => `<option>${x}</option>`).join(''); }
+function estratoOpciones() { for (const o of OP) { const b = barrios.find(x => o.lat >= x.bbox[1] && o.lat <= x.bbox[3] && o.lon >= x.bbox[0] && o.lon <= x.bbox[2] && inPoly(o.lat, o.lon, x.geom)); if (b) { o.estrato = b.estrato; o.comuna = b.comuna; } } }
 const $$ = x => x ? '$' + Math.round(x).toLocaleString('es-CO') : 's/d';
 function popOp(o) {
   const tipo = {A: 'Apartamento', B: 'Apartaestudio', C: 'Habitación'}[o.f];
-  return `<b>${o.n}. ${tipo} en ${o.barrio}</b> (${o.municipio || 'Medellín'})<br>Precio: ${$$(o.precio)}${o.admin ? ' + administración ' + $$(o.admin) : ''}${o.nota ? '<br>' + o.nota : ''}<br>Pendiente: ${f1(o.s)}% (${claseTxt(o.s)}) · Desnivel vs UNAL: ${Math.round(o.dz)} m<br>UNAL ${f1(o.dU)} km · Est. Sabaneta ${f1(o.dS)} km<br>Estado: ${o.estado}${o.aprox ? ' · ubicación aproximada' : ''}<br>Publicado: ${o.fecha || 's/d'} · ${o.fuente}<br><a href="${o.enlace}" target="_blank" rel="noopener">Ver anuncio</a>${CONTACTADO.test(o.estado) ? '' : `<br><label><input type="checkbox" data-sel="${o.id}" ${SEL.has(o.id) ? 'checked' : ''}> Quiero que lo contactes</label>`}`;
+  return `<b>${o.n}. ${tipo} en ${o.barrio}</b> (${o.municipio || 'Medellín'}${o.estrato ? ', estrato ' + o.estrato : ''})<br>Precio: ${$$(o.precio)}${o.admin ? ' + administración ' + $$(o.admin) : ''}${o.nota ? '<br>' + o.nota : ''}<br>Pendiente: ${f1(o.s)}% (${claseTxt(o.s)}) · Desnivel vs UNAL: ${Math.round(o.dz)} m<br>UNAL ${f1(o.dU)} km · Est. Sabaneta ${f1(o.dS)} km<br>Estado: ${o.estado}${o.aprox ? ' · ubicación aproximada' : ''}<br>Publicado: ${o.fecha || 's/d'} · ${o.fuente}<br><a href="${o.enlace}" target="_blank" rel="noopener">Ver anuncio</a>${CONTACTADO.test(o.estado) ? '' : `<br><label><input type="checkbox" data-sel="${o.id}" ${SEL.has(o.id) ? 'checked' : ''}> Quiero que lo contactes</label>`}`;
 }
-document.querySelectorAll('.ff,#pmax,#dmax,#ocultaDesc,#desde,#contacto').forEach(x => x.onchange = pintarOpciones); guardarSel();
+document.querySelectorAll('.ff,#pmax,#dmax,#ocultaDesc,#desde,#contacto,#muni,#kmU,#estr,#fuente,#soloMapa').forEach(x => x.onchange = pintarOpciones); guardarSel();
+['#pmin', '#pmaxP', '#qbarrio'].forEach(k => $(k).oninput = () => { clearTimeout(window.__t); window.__t = setTimeout(pintarOpciones, 300); });
+map.on('moveend', () => { if ($('#soloMapa').checked) pintarOpciones(); });
+$('#reset').onclick = () => { document.querySelectorAll('.ff').forEach(c => c.checked = true); ['#pmin', '#pmaxP', '#qbarrio', '#desde'].forEach(k => $(k).value = ''); $('#muni').value = ''; $('#estr').value = ''; $('#fuente').value = ''; $('#kmU').value = '99'; $('#pmax').value = '99'; $('#dmax').value = '9999'; $('#contacto').value = 'todos'; $('#soloMapa').checked = false; pintarOpciones(); };
 document.querySelectorAll('#tabla th').forEach(th => th.onclick = () => { orden = {k: th.dataset.k, asc: orden.k === th.dataset.k ? !orden.asc : true}; pintarOpciones(); });
 
 // ---------- Control de capas ----------
@@ -218,6 +228,6 @@ L.control.layers({'Mapa base': base}, {'Pendiente (ráster)': capaPend, 'Barrios
   pintarRef();
   try { await cargarOpciones(); estado(`${OP.length} opciones; cargando barrios…`); } catch (e) { estado('No pude leer opciones.json'); }
   try { await cargarBarrios(); } catch (e) { console.warn(e); estado('No pude cargar los barrios de GeoMedellín'); }
-  await cargarOSM(); pintarRef(); if (OP.length) { OP.forEach(o => o.dS = km(o, REF.sab)); pintarOpciones(); }
+  estratoOpciones(); await cargarOSM(); pintarRef(); if (OP.length) { OP.forEach(o => o.dS = km(o, REF.sab)); pintarOpciones(); }
   estado(`Listo: ${OP.length} opciones · ${barrios.length} barrios de Medellín · datos de ${new Date().toLocaleDateString('es-CO')}`);
 })();

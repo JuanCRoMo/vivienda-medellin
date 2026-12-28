@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vivienda Valle de Aburrá: pendientes y opciones</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="estilo.css?v=3">
+<link rel="stylesheet" href="estilo.css?v=4">
 </head>
 <body>
 <header>
@@ -20,6 +20,17 @@
       <label><input type="checkbox" class="ff" value="A" checked> A. Apartamento 3+ hab (≤ $2.300.000)</label>
       <label><input type="checkbox" class="ff" value="B" checked> B. Apartaestudio (≤ $1.200.000)</label>
       <label><input type="checkbox" class="ff" value="C" checked> C. Habitación (≤ $800.000)</label>
+      <label>Precio total (arriendo + administración):
+        <input type="number" id="pmin" step="50000" placeholder="desde" style="width:7em"> a <input type="number" id="pmaxP" step="50000" placeholder="hasta" style="width:7em"></label>
+      <label>Municipio:
+        <select id="muni"><option value="">Todos</option></select></label>
+      <label>Barrio contiene: <input type="search" id="qbarrio" placeholder="p. ej. Castilla" style="width:10em"></label>
+      <label>Distancia máxima a la UNAL:
+        <select id="kmU"><option value="99">Sin límite</option><option value="2">2 km</option><option value="4">4 km</option><option value="6" selected>6 km</option><option value="10">10 km</option></select></label>
+      <label>Estrato (Medellín):
+        <select id="estr"><option value="">Todos</option><option value="1-2">1 y 2</option><option value="1-3">1 a 3</option><option value="3">Solo 3</option><option value="3-4">3 y 4</option></select></label>
+      <label>Fuente:
+        <select id="fuente"><option value="">Todas</option><option value="Facebook">Facebook</option><option value="Fincaraíz">Fincaraíz</option></select></label>
       <label>Pendiente máxima en el punto:
         <select id="pmax"><option value="99">Todas</option><option value="4">Plano (&lt; 4%)</option><option value="8" selected>Hasta suave (&lt; 8%)</option><option value="12">Hasta moderada (&lt; 12%)</option></select></label>
       <label>Publicado hace menos de:
@@ -28,6 +39,8 @@
       <label>Contacto:
         <select id="contacto"><option value="todos">Todos</option><option value="no" selected>Sin contactar</option><option value="si">Ya contactados</option><option value="sel">Solo los que marqué</option></select></label>
       <label><input type="checkbox" id="ocultaDesc" checked> Ocultar descartados</label>
+      <label><input type="checkbox" id="soloMapa"> Solo lo que se ve en el mapa</label>
+      <button id="reset" type="button">Quitar filtros</button>
     </section>
     <section>
       <h3>Leyenda de pendiente</h3>
@@ -55,6 +68,6 @@
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/esri-leaflet@3.0.12/dist/esri-leaflet.js"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

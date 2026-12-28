@@ -22,3 +22,6 @@ tr:hover td{background:#f1efe8;cursor:pointer}
 #selBox button#limpiar{background:#fff;color:#0b6e4f}
 #txtSel{width:100%;margin-top:6px;font-size:12px;display:none}
 td.ck{text-align:center}td.ck input{width:18px;height:18px}
+
+#panel input[type=number],#panel input[type=search],#panel input[type=date],#panel select{font-size:14px;padding:3px 4px}
+#reset{margin-top:6px;font:600 13px system-ui;padding:6px 10px;border-radius:8px;border:1px solid #0b6e4f;background:#fff;color:#0b6e4f;cursor:pointer}

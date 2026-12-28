@@ -1,5 +1,21 @@
 [
 {
+"id": "fb4674527676140198",
+"f": "C",
+"precio": 650000,
+"admin": null,
+"lat": 6.266,
+"lon": -75.565,
+"aprox": true,
+"barrio": "Sevilla (cerca de la UdeA)",
+"municipio": "Medellín",
+"fecha": "2026-12-28",
+"estado": "Nuevo",
+"fuente": "Facebook Marketplace",
+"enlace": "https://www.facebook.com/marketplace/item/4674527676140198/",
+"nota": "Habitación amoblada; el anuncio casi no trae detalles"
+},
+{
 "id": "fb1498826539062292",
 "f": "A",
 "precio": 1200000,
@@ -10,10 +26,10 @@
 "barrio": "Castilla (parque Juanes)",
 "municipio": "Medellín",
 "fecha": "2026-12-27",
-"estado": "Escrito",
+"estado": "Respondió",
 "fuente": "Facebook Marketplace",
 "enlace": "https://www.facebook.com/marketplace/item/1498826539062292/",
-"nota": "3 hab., servicios incluidos; menciona depósito: confirmar cuándo se paga"
+"nota": "La dueña pide seguir por WhatsApp; anuncio con depósito: revisar antes de seguir"
 },
 {
 "id": "fb1948191126346423",
@@ -74,10 +90,10 @@
 "barrio": "Castilla",
 "municipio": "Medellín",
 "fecha": "2026-12-27",
-"estado": "Escrito",
+"estado": "Respondió",
 "fuente": "Facebook Marketplace",
 "enlace": "https://www.facebook.com/marketplace/item/1200106132881337/",
-"nota": "Pide carta laboral de tomador y codeudor"
+"nota": "Incluye agua; no tiene red de gas"
 },
 {
 "id": "fb1895426321576826",
@@ -90,10 +106,10 @@
 "barrio": "Robledo (Villas de Santa Fe)",
 "municipio": "Medellín",
 "fecha": "2026-12-27",
-"estado": "Escrito",
+"estado": "Visita propuesta",
 "fuente": "Facebook Marketplace",
 "enlace": "https://www.facebook.com/marketplace/item/1895426321576826/",
-"nota": "Servicios incluidos, uso de cocina"
+"nota": "$600.000 con servicios y electrodomésticos; bici dentro del apto; 2 habitaciones libres; depósito reembolsable para independientes; contrato mínimo 2 meses"
 },
 {
 "id": "fb30124189810527291",
