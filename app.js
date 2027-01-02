@@ -3,7 +3,8 @@
 const REF = {
   unal: {n: 'UNAL El Volador', lat: 6.2606, lon: -75.5779},
   minas: {n: 'Facultad de Minas', lat: 6.2748, lon: -75.5924},
-  sab: {n: 'Estación Sabaneta', lat: 6.1596, lon: -75.6036}
+  sl: {n: 'Estación Santa Lucía', lat: 6.2577, lon: -75.5959},
+  eas: {n: 'EAS (primo)', lat: 6.1745, lon: -75.5845}
 };
 const MUNIS = ['Medellín', 'Itagüí', 'Envigado', 'Sabaneta', 'La Estrella', 'Caldas', 'Copacabana', 'Girardota', 'Barbosa'];
 const BBOX = [6.02, -75.72, 6.50, -75.30]; // s, w, n, e
@@ -152,7 +153,7 @@ async function cargarOSM() {
       else if (el.type === 'way') L.polyline(el.geometry.map(p => [p.lat, p.lon]), {color: '#7c3aed', weight: 3, dashArray: '5 4'}).addTo(capaMetro);
       else if (el.type === 'node' && el.tags && el.tags.name) {
         L.circleMarker([el.lat, el.lon], {radius: 4, color: '#111', weight: 1.5, fillColor: '#fff', fillOpacity: 1}).bindTooltip(el.tags.name).addTo(capaMetro);
-        if (/^(Estación )?Sabaneta$/i.test(el.tags.name) && /subway|train|light/.test(JSON.stringify(el.tags))) { REF.sab.lat = el.lat; REF.sab.lon = el.lon; }
+        if (/^(Estación )?Santa Luc[ií]a$/i.test(el.tags.name) && /subway|train|light/.test(JSON.stringify(el.tags))) { REF.sl.lat = el.lat; REF.sl.lon = el.lon; }
       }
     }
   } catch (e) { console.warn('metro', e); }
@@ -185,7 +186,7 @@ $('#limpiar').onclick = () => { [...SEL].forEach(id => marcar(id, false)); $('#t
 async function cargarOpciones() {
   OP = await (await fetch('opciones.json?' + Date.now())).json();
   REF.unal.z = await elevAt(REF.unal.lat, REF.unal.lon);
-  await Promise.all(OP.map(async o => { o.s = await meanSlope(o.lat, o.lon); o.z = await elevAt(o.lat, o.lon); o.dz = o.z - REF.unal.z; o.dU = km(o, REF.unal); o.dS = km(o, REF.sab); }));
+  await Promise.all(OP.map(async o => { o.s = await meanSlope(o.lat, o.lon); o.z = await elevAt(o.lat, o.lon); o.dz = o.z - REF.unal.z; o.dU = km(o, REF.unal); o.dS = km(o, REF.sl); o.dE = km(o, REF.eas); }));
   llenarMunis(); pintarOpciones();
 }
 function visibles() {
@@ -222,7 +223,7 @@ function estratoOpciones() { for (const o of OP) { const b = barrios.find(x => o
 const $$ = x => x ? '$' + Math.round(x).toLocaleString('es-CO') : 's/d';
 function popOp(o) {
   const tipo = {A: 'Apartamento', B: 'Apartaestudio', C: 'Habitación'}[o.f];
-  return `<b>${o.n}. ${tipo} en ${o.barrio}</b> (${o.municipio || 'Medellín'}${o.estrato ? ', estrato ' + o.estrato : ''})<br>Precio: ${$$(o.precio)}${o.admin ? ' + administración ' + $$(o.admin) : ''}${o.nota ? '<br>' + o.nota : ''}<br>Pendiente: ${f1(o.s)}% (${claseTxt(o.s)}) · Desnivel vs UNAL: ${Math.round(o.dz)} m<br>UNAL ${f1(o.dU)} km · Est. Sabaneta ${f1(o.dS)} km<br>Estado: ${o.estado}${o.aprox ? ' · ubicación aproximada' : ''}<br>Publicado: ${o.fecha || 's/d'} · ${o.fuente}<br><a href="${o.enlace}" target="_blank" rel="noopener">Ver anuncio</a>${CONTACTADO.test(o.estado) ? '' : `<br><label><input type="checkbox" data-sel="${o.id}" ${SEL.has(o.id) ? 'checked' : ''}> Quiero que lo contactes</label>`}`;
+  return `<b>${o.n}. ${tipo} en ${o.barrio}</b> (${o.municipio || 'Medellín'}${o.estrato ? ', estrato ' + o.estrato : ''})<br>Precio: ${$$(o.precio)}${o.admin ? ' + administración ' + $$(o.admin) : ''}${o.nota ? '<br>' + o.nota : ''}<br>Pendiente: ${f1(o.s)}% (${claseTxt(o.s)}) · Desnivel vs UNAL: ${Math.round(o.dz)} m<br>UNAL ${f1(o.dU)} km · Est. Santa Lucía ${f1(o.dS)} km · EAS ${f1(o.dE)} km<br>Estado: ${o.estado}${o.aprox ? ' · ubicación aproximada' : ''}<br>Publicado: ${o.fecha || 's/d'} · ${o.fuente}<br><a href="${o.enlace}" target="_blank" rel="noopener">Ver anuncio</a>${CONTACTADO.test(o.estado) ? '' : `<br><label><input type="checkbox" data-sel="${o.id}" ${SEL.has(o.id) ? 'checked' : ''}> Quiero que lo contactes</label>`}`;
 }
 document.querySelectorAll('.ff,#pmax,#dmax,#ocultaDesc,#desde,#contacto,#muni,#kmU,#estr,#fuente,#soloMapa,#rango').forEach(x => x.onchange = pintarOpciones);
 document.querySelectorAll('.tb').forEach(b => b.onclick = () => { document.querySelectorAll('.tb').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.ff').forEach(c => c.checked = b.dataset.t.includes(c.value)); pintarOpciones(); });
@@ -242,6 +243,6 @@ L.control.layers({'Mapa base': base}, {'Pendiente (ráster)': capaPend, 'Barrios
   pintarRef();
   try { await cargarOpciones(); estado(`${OP.length} opciones; cargando barrios…`); } catch (e) { estado('No pude leer opciones.json'); }
   try { await cargarBarrios(); } catch (e) { console.warn(e); estado('No pude cargar los barrios de GeoMedellín'); }
-  estratoOpciones(); await cargarOSM(); pintarRef(); if (OP.length) { OP.forEach(o => o.dS = km(o, REF.sab)); pintarOpciones(); }
+  estratoOpciones(); await cargarOSM(); pintarRef(); if (OP.length) { OP.forEach(o => { o.dS = km(o, REF.sl); o.dE = km(o, REF.eas); }); pintarOpciones(); }
   estado(`Listo: ${OP.length} opciones · ${barrios.length} barrios de Medellín · datos de ${new Date().toLocaleDateString('es-CO')}`);
 })();
